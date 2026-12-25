@@ -231,8 +231,9 @@ tbody tr:hover { background: #f8fafc; }
 
   function load() {
     showLoading();
+    var httpStatus = 0;
     fetch(apiUrl, { method: "GET", credentials: "include", cache: "no-store" })
-      .then(function (r) { return r.text(); })
+      .then(function (r) { httpStatus = r.status; return r.text(); })
       .then(function (text) {
         state.text = text;
         var j;
@@ -243,7 +244,10 @@ tbody tr:hover { background: #f8fafc; }
         }
         state.json = j;
         if (!j || j.code !== 200) {
-          throw new Error((j && j.msg) || ("查询失败（code " + (j && j.code) + "）"));
+          if (httpStatus === 401 || httpStatus === 403) {
+            throw new Error("登录状态已失效，请重新登录教务系统后再试。");
+          }
+          throw new Error((j && (j.msg || j.message)) || ("查询失败（code " + (j && j.code) + "）"));
         }
         var d = j.data;
         var list = Array.isArray(d) ? d : (d && Array.isArray(d.list) ? d.list : []);
