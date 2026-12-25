@@ -206,7 +206,7 @@
       <ol class="steps">
         <li>用浏览器打开 <span class="code-inline">https://1.tongji.edu.cn</span>，登录后进入“个人课表”页面。</li>
         <li>如果书签栏没有显示，按 <span class="code-inline">Ctrl + Shift + B</span> 打开书签栏；把上面的“🔖 个人课表查询”按钮拖到书签栏。</li>
-        <li>在教务系统页面点击这个书签。稍等片刻，会显示当前配置学期的课表；可以搜索，也可以复制文本或下载 CSV / JSON。</li>
+        <li>在教务系统页面点击这个书签。稍等片刻，会以“周课表”网格显示当前配置学期的课表，可按周切换；也可以切换到“课程列表”搜索，或复制文本、下载 CSV / JSON。</li>
         <li>如果要换学期：在这个页面修改 calendarId（或 studentCode），再把新生成的书签重新拖一次。</li>
       </ol>
     </section>
@@ -310,7 +310,7 @@
   document.documentElement.appendChild(host);
   var shadow = host.attachShadow({ mode: "open" });
   var closed = false;
-  var state = { json: null, text: "", list: [], total: 0, term: termLabel };
+  var state = { json: null, text: "", list: [], total: 0, term: termLabel, view: "grid", week: 1, maxWeek: 16, maxPeriod: 13, parsed: [] };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -371,6 +371,29 @@ tbody tr:hover { background: #f8fafc; }
 .error h2 { margin: 0 0 8px; font-size: 17px; }
 .error p { margin: 6px 0; font-size: 13px; line-height: 1.6; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; color: #64748b; font-size: 12px; }
+.view-tabs { display: inline-flex; background: #e2e8f0; border-radius: 9px; padding: 2px; gap: 2px; }
+.view-tab { appearance: none; border: 0; background: transparent; color: #475569; padding: 6px 11px; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.view-tab.active { background: #fff; color: #0f766e; box-shadow: 0 1px 4px rgba(15, 23, 42, .08); }
+.week-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; white-space: nowrap; }
+.week-pick select { height: 32px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; padding: 0 8px; font: inherit; }
+.grid-wrap { background: #fff; border: 1px solid #d9e2ec; border-radius: 14px; overflow: auto; }
+.tt { width: 100%; min-width: 960px; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.tt th, .tt td { border: 1px solid #e2e8f0; padding: 6px; vertical-align: top; }
+.tt thead th { background: #f1f5f9; color: #475569; text-align: center; font-size: 12px; }
+.tt .period { width: 54px; background: #f8fafc; text-align: center; color: #94a3b8; font-weight: 600; }
+.tt .tt-slot { height: 62px; background: #fff; }
+.tt .tt-block { border-left: 3px solid #0f766e; background: #e6f4f1; border-radius: 7px; padding: 5px 6px; margin: 2px; box-sizing: border-box; min-height: 52px; }
+.tt .tt-block + .tt-block { margin-top: 4px; }
+.tt .tt-bname { font-weight: 700; color: #0b3b36; line-height: 1.35; font-size: 12px; margin-bottom: 3px; word-break: break-word; }
+.tt .tt-bmeta { color: #475569; font-size: 11px; line-height: 1.4; word-break: break-word; }
+.tt .c0 { background: #e6f4f1; border-left-color: #0f766e; }
+.tt .c1 { background: #e0f2fe; border-left-color: #0284c7; }
+.tt .c2 { background: #fef3c7; border-left-color: #d97706; }
+.tt .c3 { background: #fce7f3; border-left-color: #db2777; }
+.tt .c4 { background: #ede9fe; border-left-color: #7c3aed; }
+.tt .c5 { background: #dcfce7; border-left-color: #16a34a; }
+.tt .c6 { background: #ffedd5; border-left-color: #ea580c; }
+.tt .c7 { background: #e2e8f0; border-left-color: #475569; }
 @media (max-width: 720px) {
   .backdrop { padding: 0; align-items: stretch; }
   .panel { max-height: 100vh; border-radius: 0; }
@@ -392,8 +415,132 @@ tbody tr:hover { background: #f8fafc; }
     shell(`<div class="body"><div class="error"><h2>没有取到课表</h2><p>${esc(message)}</p><p class="sm">请确认：已登录同济大学教学管理信息系统；当前打开了个人课表页面；这个书签是在 https://1.tongji.edu.cn 页面里运行的。</p></div><div class="toolbar" style="margin-top:14px"><button type="button" class="btn" data-action="refresh">重试</button><button type="button" class="btn" data-close="1">关闭</button></div></div>`);
   }
 
+  function parseWeeks(weekText) {
+    if (!weekText) return null;
+    var cleaned = String(weekText).replace(/\s+/g, "").replace(/^第/, "").replace(/周$/, "");
+    var result = {};
+    var parts = cleaned.split(",");
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (!part) continue;
+      var m = /^(\d+)(?:-(\d+))?(单|双)?$/.exec(part);
+      if (!m) continue;
+      var start = parseInt(m[1], 10);
+      var end = m[2] ? parseInt(m[2], 10) : start;
+      var parity = m[3];
+      for (var w = start; w <= end; w++) {
+        if (parity === "单" && w % 2 === 0) continue;
+        if (parity === "双" && w % 2 === 1) continue;
+        result[w] = true;
+      }
+    }
+    return result;
+  }
+
+  function parseTimeSlots(timeText) {
+    var text = String(timeText || "").replace(/\uFF0C/g, ",");
+    var out = [];
+    var re = /星期([一二三四五六日天])\s*(\d+)(?:\s*-\s*(\d+))?\s*节(?:\[([^\]]*)\])?([^,]*?)(?=(?:,\s*星期)|$)/g;
+    var dayMap = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "日": 7, "天": 7 };
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var start = parseInt(m[2], 10);
+      var end = m[3] ? parseInt(m[3], 10) : start;
+      out.push({
+        day: dayMap[m[1]] || 0,
+        start: start,
+        end: Math.max(start, end),
+        weeks: parseWeeks(m[4] || ""),
+        room: (m[5] || "").trim()
+      });
+    }
+    return out;
+  }
+
+  function shortTeacher(name) {
+    var names = String(name || "").split(/[,，]/).filter(Boolean);
+    if (!names.length) return "";
+    return names.length > 1 ? names[0] + "等" : names[0];
+  }
+
+  function buildGridRowsHtml(week) {
+    var byDay = [[], [], [], [], [], [], []];
+    state.parsed.forEach(function (entry) {
+      entry.slots.forEach(function (slot) {
+        if (slot.day < 1 || slot.day > 7) return;
+        if (slot.weeks && !slot.weeks[week]) return;
+        byDay[slot.day - 1].push({ start: slot.start, end: slot.end, entry: entry, room: slot.room });
+      });
+    });
+    for (var d = 0; d < 7; d++) {
+      byDay[d].sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+      var merged = [];
+      byDay[d].forEach(function (blk) {
+        var last = merged[merged.length - 1];
+        if (last && blk.start <= last.end) {
+          last.end = Math.max(last.end, blk.end);
+          last.items.push(blk);
+        } else {
+          merged.push({ start: blk.start, end: blk.end, items: [blk] });
+        }
+      });
+      byDay[d] = merged;
+    }
+    var indexByDay = [0, 0, 0, 0, 0, 0, 0];
+    var activeUntil = [0, 0, 0, 0, 0, 0, 0];
+    var html = "";
+    for (var period = 1; period <= state.maxPeriod; period++) {
+      html += "<tr>";
+      html += '<td class="period">第' + period + "节</td>";
+      for (var day = 0; day < 7; day++) {
+        if (period <= activeUntil[day]) continue;
+        var blocks = byDay[day];
+        var idx = indexByDay[day];
+        var blk = blocks[idx];
+        if (blk && blk.start === period) {
+          var rowspan = blk.end - blk.start + 1;
+          var content = "";
+          blk.items.forEach(function (item) {
+            var c = item.entry.course;
+            var title = [c.courseName || "", c.teacherName || "", item.room || ""].filter(Boolean).join(" · ");
+            var meta = [];
+            if (item.room) meta.push(item.room);
+            if (c.teacherName) meta.push(shortTeacher(c.teacherName));
+            content += '<div class="tt-block c' + item.entry.color + '" title="' + esc(title) + '">' +
+              '<div class="tt-bname">' + esc(c.courseName || "未命名课程") + '</div>' +
+              (meta.length ? '<div class="tt-bmeta">' + esc(meta.join(" · ")) + '</div>' : '') +
+            '</div>';
+          });
+          html += '<td class="tt-slot" rowspan="' + rowspan + '">' + content + "</td>";
+          indexByDay[day] = idx + 1;
+          activeUntil[day] = blk.end;
+        } else {
+          html += '<td class="tt-slot"></td>';
+        }
+      }
+      html += "</tr>";
+    }
+    return html;
+  }
+
+  function viewTabsHtml() {
+    return '<div class="view-tabs">' +
+      '<button type="button" class="view-tab' + (state.view === "grid" ? " active" : "") + '" data-action="view" data-view="grid">周课表</button>' +
+      '<button type="button" class="view-tab' + (state.view === "list" ? " active" : "") + '" data-action="view" data-view="list">课程列表</button>' +
+    '</div>';
+  }
+
+  function weekSelectHtml() {
+    var options = "";
+    for (var w = 1; w <= state.maxWeek; w++) {
+      options += '<option value="' + w + '"' + (w === state.week ? " selected" : "") + ">第" + w + "周</option>";
+    }
+    return '<label class="week-pick">查看 <select id="weekSelect">' + options + '</select></label>';
+  }
+
   function showData() {
     var list = state.list;
+    var isGrid = state.view === "grid";
     var rows = list.map(function (c) {
       var time = String(c.time || "未安排").replace(/\uFF0C/g, ",");
       var slots = time.split(/,\s*(?=星期)/).map(function (part) {
@@ -406,16 +553,22 @@ tbody tr:hover { background: #f8fafc; }
       return '<tr data-search="' + esc(haystack) + '"><td><div class="course">' + esc(c.courseName || "未命名课程") + '</div><div class="sm">' + esc(meta.join(" · ")) + '</div></td><td><span class="credit">' + esc(c.credits != null ? c.credits : "-") + '</span></td><td>' + esc(c.teacherName || "—") + '</td><td>' + slots + '</td></tr>';
     }).join("");
     var now = new Date().toLocaleString("zh-CN", { hour12: false });
-    var inner = '<div class="body">' +
-      '<div class="meta"><span class="pill">' + list.length + " 门课程</span><span class=\"pill\">" + esc(state.total) + " 学分</span><span class=\"pill\">只读查询</span></div>" +
-      '<div class="toolbar">' +
-        '<input id="search" class="search" type="search" placeholder="搜索课程、教师、时间或地点…" autocomplete="off">' +
-        '<button type="button" class="btn" data-action="refresh">刷新</button>' +
-        '<button type="button" class="btn" data-action="copy">复制文本</button>' +
-        '<button type="button" class="btn primary" data-action="csv">下载 CSV</button>' +
-        '<button type="button" class="btn" data-action="json">下载 JSON</button>' +
-      '</div>' +
-      '<div class="table-wrap"><table><thead><tr><th>课程</th><th>学分</th><th>教师</th><th>时间与地点</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    var toolbar = '<div class="toolbar">' + viewTabsHtml() +
+      (isGrid ? weekSelectHtml() : '<input id="search" class="search" type="search" placeholder="搜索课程、教师、时间或地点…" autocomplete="off">') +
+      '<button type="button" class="btn" data-action="refresh">刷新</button>' +
+      '<button type="button" class="btn" data-action="copy">复制文本</button>' +
+      '<button type="button" class="btn primary" data-action="csv">下载 CSV</button>' +
+      '<button type="button" class="btn" data-action="json">下载 JSON</button>' +
+    '</div>';
+    var content;
+    if (isGrid) {
+      content = '<div class="grid-wrap"><table class="tt"><thead><tr><th class="period">节次</th><th>周一</th><th>周二</th><th>周三</th><th>周四</th><th>周五</th><th>周六</th><th>周日</th></tr></thead><tbody>' + buildGridRowsHtml(state.week) + '</tbody></table></div>';
+    } else {
+      content = '<div class="table-wrap"><table><thead><tr><th>课程</th><th>学分</th><th>教师</th><th>时间与地点</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+    var meta = '<div class="meta"><span class="pill">' + list.length + ' 门课程</span><span class="pill">' + esc(state.total) + ' 学分</span>' +
+      (isGrid ? '<span class="pill">第 ' + state.week + ' 周</span>' : '') + '<span class="pill">只读查询</span></div>';
+    var inner = '<div class="body">' + meta + toolbar + content +
       '<div class="foot"><span>数据来源：findSchoolTimetab2 · ' + esc(state.term) + '</span><span>查询时间：' + esc(now) + '</span></div>' +
     '</div>';
     shell(inner);
@@ -523,6 +676,23 @@ tbody tr:hover { background: #f8fafc; }
         } else {
           state.total = list.reduce(function (sum, c) { return sum + (parseFloat(c.credits) || 0); }, 0);
         }
+        state.parsed = list.map(function (course, idx) {
+          return { course: course, color: idx % 8, slots: parseTimeSlots(course.time) };
+        });
+        state.maxWeek = 16;
+        state.maxPeriod = 13;
+        state.parsed.forEach(function (entry) {
+          entry.slots.forEach(function (slot) {
+            if (slot.end > state.maxPeriod) state.maxPeriod = slot.end;
+            if (slot.weeks) {
+              Object.keys(slot.weeks).forEach(function (key) {
+                var n = parseInt(key, 10);
+                if (n > state.maxWeek) state.maxWeek = n;
+              });
+            }
+          });
+        });
+        if (state.week > state.maxWeek) state.week = state.maxWeek;
         showData();
       })
       .catch(function (err) {
@@ -543,10 +713,27 @@ tbody tr:hover { background: #f8fafc; }
       return;
     }
     var action = el.getAttribute("data-action");
-    if (action === "refresh") load();
+    if (action === "view") {
+      var view = el.getAttribute("data-view");
+      if (view === "grid" || view === "list") {
+        state.view = view;
+        showData();
+      }
+    }
+    else if (action === "refresh") load();
     else if (action === "copy") copyText(el);
     else if (action === "csv") downloadCSV();
     else if (action === "json") downloadJSON();
+  });
+
+  shadow.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || t.id !== "weekSelect") return;
+    var w = parseInt(t.value, 10);
+    if (w > 0) {
+      state.week = Math.min(w, state.maxWeek);
+      showData();
+    }
   });
 
   shadow.addEventListener("input", function (e) {
