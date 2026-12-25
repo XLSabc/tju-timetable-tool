@@ -1,7 +1,7 @@
-// 个人课表查询书签源码模板
-// timetable_tool.html 生成书签时，会把 __CONFIG__ 替换成当前配置对象。
+// 个人课表查询书签运行时脚本
+// 读取 window.__TJU_TIMETABLE_CFG__ 配置；由短书签或油猴脚本设置。
 (function () {
-  var CFG = __CONFIG__;
+  var CFG = window.__TJU_TIMETABLE_CFG__ || {};
   var HOST_ID = "tj-timetable-tool-overlay";
   var old = document.getElementById(HOST_ID);
   if (old) old.remove();
