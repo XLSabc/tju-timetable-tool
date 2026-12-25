@@ -90,6 +90,7 @@ h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .02em; }
 .search:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
 .btn { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: #94a3b8; background: #f8fafc; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary { background: #0f766e; border-color: #0f766e; color: #fff; }
 .btn.primary:hover { background: #0d625d; }
 .table-wrap { background: #fff; border: 1px solid #d9e2ec; border-radius: 14px; overflow: auto; }
@@ -272,7 +273,7 @@ tbody tr:hover { background: #f8fafc; }
     for (var w = 1; w <= state.maxWeek; w++) {
       options += '<option value="' + w + '"' + (w === state.week ? " selected" : "") + ">第" + w + "周</option>";
     }
-    return '<label class="week-pick">查看 <select id="weekSelect">' + options + '</select></label>';
+    return '<label class="week-pick">周次 <select id="weekSelect">' + options + '</select></label>';
   }
 
   function showData() {
@@ -291,7 +292,7 @@ tbody tr:hover { background: #f8fafc; }
     }).join("");
     var now = new Date().toLocaleString("zh-CN", { hour12: false });
     var toolbar = '<div class="toolbar">' + viewTabsHtml() +
-      (isGrid ? weekSelectHtml() : '<input id="search" class="search" type="search" placeholder="搜索课程、教师、时间或地点…" autocomplete="off">') +
+      (isGrid ? ('<button type="button" class="btn" data-action="prev-week"' + (state.week <= 1 ? ' disabled' : '') + '>上一周</button>' + weekSelectHtml() + '<button type="button" class="btn" data-action="next-week"' + (state.week >= state.maxWeek ? ' disabled' : '') + '>下一周</button>') : '<input id="search" class="search" type="search" placeholder="搜索课程、教师、时间或地点…" autocomplete="off">') +
       '<button type="button" class="btn" data-action="refresh">刷新</button>' +
       '<button type="button" class="btn" data-action="copy">复制文本</button>' +
       '<button type="button" class="btn primary" data-action="csv">下载 CSV</button>' +
@@ -456,6 +457,12 @@ tbody tr:hover { background: #f8fafc; }
         state.view = view;
         showData();
       }
+    }
+    else if (action === "prev-week") {
+      if (state.week > 1) { state.week -= 1; showData(); }
+    }
+    else if (action === "next-week") {
+      if (state.week < state.maxWeek) { state.week += 1; showData(); }
     }
     else if (action === "refresh") load();
     else if (action === "copy") copyText(el);
