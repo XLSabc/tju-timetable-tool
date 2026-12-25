@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人课表查询工具 · 同济大学</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4ef;
+      --green: #0f766e;
+      --green-dark: #0b5d4b;
+      --green-soft: #e6f4f1;
+      --blue-soft: #e0f2fe;
+      --shadow: 0 20px 60px rgba(15, 23, 42, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(15, 118, 110, .12), transparent 32%),
+        radial-gradient(circle at 95% 10%, rgba(14, 165, 233, .10), transparent 28%),
+        var(--bg);
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.65;
+    }
+    a { color: var(--green); }
+    .page { max-width: 1040px; margin: 0 auto; padding: 38px 20px 66px; }
+    .hero { padding: 12px 6px 26px; }
+    .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--green); }
+    h1 { margin: 8px 0 10px; font-size: clamp(30px, 4.4vw, 42px); line-height: 1.2; letter-spacing: -.03em; }
+    .hero p { max-width: 780px; margin: 0; color: #475569; font-size: 15px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .badge { background: #fff; border: 1px solid var(--line); color: #334155; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(15,23,42,.03); }
+    .badge.green { background: var(--green-soft); border-color: #b7e3da; color: #0b5d4b; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }
+    .card + .card { margin-top: 18px; }
+    .card h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: -.01em; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: 24px; align-items: start; }
+    .field { display: block; margin-top: 14px; }
+    .field > span { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      height: 42px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 12px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+    .row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
+    .hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: #94a3b8; background: #f8fafc; }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.ghost { background: transparent; }
+    .drag-panel {
+      border: 1px dashed #a7c9c3;
+      background: linear-gradient(180deg, #f4fbf9, #eef8f6);
+      border-radius: 16px;
+      padding: 20px;
+      min-height: 100%;
+      text-align: center;
+    }
+    .drag-panel .label { color: #0b5d4b; font-size: 13px; font-weight: 800; }
+    .drag-panel .sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .bookmarklet {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 18px 0 10px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff !important;
+      box-shadow: 0 14px 30px rgba(15, 118, 110, .28);
+      font-weight: 800;
+      font-size: 16px;
+      text-decoration: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .bookmarklet:active { cursor: grabbing; transform: translateY(1px); }
+    .config-status { margin-top: 8px; color: #475569; font-size: 12px; word-break: break-word; }
+    .mini-steps { margin: 16px 0 0; padding-left: 18px; text-align: left; color: #475569; font-size: 12.5px; }
+    .mini-steps li { margin: 4px 0; }
+    .steps { margin: 0; padding-left: 22px; color: #334155; }
+    .steps li { margin: 8px 0; }
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    details { border: 1px solid var(--line); border-radius: 13px; padding: 0 14px; background: #fbfdff; }
+    summary { cursor: pointer; font-weight: 700; font-size: 13px; color: #334155; padding: 13px 0; outline: none; }
+    details[open] summary { border-bottom: 1px solid var(--line); }
+    details .content { padding: 12px 0 14px; color: #475569; font-size: 13px; }
+    details p { margin: 8px 0; }
+    pre { margin: 10px 0; padding: 12px; background: #0f172a; color: #e2e8f0; border-radius: 10px; overflow: auto; font: 12px/1.6 Consolas, "SFMono-Regular", monospace; }
+    code.inline { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 6px; font-family: Consolas, monospace; font-size: 12px; }
+    .notice { margin-top: 18px; padding: 12px 14px; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; font-size: 12.5px; }
+    .footer { margin-top: 24px; color: #64748b; font-size: 12px; text-align: center; }
+    .footer p { margin: 4px 0; }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .details-grid { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="eyebrow">TONGJI · TIMETABLE TOOL</div>
+      <h1>个人课表查询工具</h1>
+      <p>生成一个只读查询书签，在已登录的同济大学教务系统内查询个人课表。</p>
+      <div class="badges">
+        <span class="badge green">默认：2026-2027 学年第 2 学期</span>
+        <span class="badge">只读 GET</span>
+        <span class="badge">本地文件 · 不上传数据</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. 生成书签</h2>
+      <div class="grid">
+        <div>
+          <div class="row">
+            <label class="field">
+              <span>calendarId（学期 ID）</span>
+              <input id="calendarId" type="text" inputmode="numeric" list="calendarOptions" value="123" placeholder="例如 123">
+            </label>
+            <label class="field">
+              <span>学期显示名称（可选）</span>
+              <input id="termLabel" type="text" placeholder="例如 2026-2027学年第2学期">
+            </label>
+          </div>
+          <datalist id="calendarOptions">
+            <option value="123">2026-2027学年第2学期（本次目标）</option>
+            <option value="122">2026-2027学年第1学期</option>
+          </datalist>
+          <label class="field">
+            <span>studentCode（可选）</span>
+            <input id="studentCode" type="text" autocomplete="off" placeholder="留空 = 从当前教务页面自动识别">
+          </label>
+          <p class="hint">123 对应 2026-2027 学年第 2 学期，122 对应当前第 1 学期；其他学期可以手动填 calendarId。显示名称留空时会自动命名。</p>
+          <div class="actions">
+            <button id="copyBookmarklet" class="btn primary" type="button">复制书签链接</button>
+            <button id="copyApi" class="btn" type="button">复制 API 代码</button>
+            <a class="btn ghost" href="https://1.tongji.edu.cn" target="_blank" rel="noopener noreferrer">打开教务系统 ↗</a>
+          </div>
+          <p id="copyStatus" class="hint" aria-live="polite"></p>
+        </div>
+
+        <div class="drag-panel">
+          <div class="label">按住拖到浏览器书签栏</div>
+          <div class="sub">也可以点击“复制书签链接”后手工新建书签</div>
+          <a id="bookmarklet" class="bookmarklet" href="#" draggable="true">🔖 个人课表查询</a>
+          <div id="configStatus" class="config-status"></div>
+          <ol class="mini-steps">
+            <li>先打开教务系统并登录</li>
+            <li>打开“个人课表”页面</li>
+            <li>点击书签栏里的“个人课表查询”</li>
+          </ol>
+        </div>
+      </div>
+      <div class="notice">这是一个只读查询工具。书签会在 1.tongji.edu.cn 页面内读取个人课表并显示面板，不会选课、退课、保存或修改任何教务数据。studentCode 为空时，书签会从当前教务页面已经发出的请求里自动识别；识别不到时会弹框要求粘贴。</div>
+    </section>
+
+    <section class="card">
+      <h2>2. 使用方法</h2>
+      <ol class="steps">
+        <li>用 Edge / Chrome 打开 <span class="code-inline">https://1.tongji.edu.cn</span>，登录后进入“个人课表”页面。</li>
+        <li>如果书签栏没有显示，按 <span class="code-inline">Ctrl + Shift + B</span> 打开书签栏；把上面的“🔖 个人课表查询”按钮拖到书签栏。</li>
+        <li>在教务系统页面点击这个书签。稍等片刻，会显示当前配置学期的课表；可以搜索，也可以复制文本或下载 CSV / JSON。</li>
+        <li>如果要换学期：在这个页面修改 calendarId（或 studentCode），再把新生成的书签重新拖一次。</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>3. 说明与排查</h2>
+      <div class="details-grid">
+        <details open>
+          <summary>为什么做成书签，而不是普通网页直接查？</summary>
+          <div class="content">
+            <p>教务接口依赖 <code class="inline">1.tongji.edu.cn</code> 的登录 Cookie，而且浏览器有同源限制。本地 HTML 直接请求会被跨域拦截，所以由书签在教务系统页面内部发起只读请求。</p>
+          </div>
+        </details>
+        <details>
+          <summary>API 查询代码</summary>
+          <div class="content">
+            <p>接口：<span class="code-inline">/api/electionservice/reportManagement/findSchoolTimetab2</span></p>
+            <pre id="apiSnippet"></pre>
+            <p class="hint">studentCode 是教务系统页面请求里携带的加密值。书签会自动从当前页面的资源请求中识别；也可以在左侧手动填入。</p>
+          </div>
+        </details>
+        <details>
+          <summary>查询失败怎么办？</summary>
+          <div class="content">
+            <p>如果提示“开关关闭”或没有课程，可能是该学期课表接口本身关闭，或者 calendarId 不对。</p>
+            <p>如果提示不是有效 JSON，请确认已经登录、仍在 <span class="code-inline">1.tongji.edu.cn</span> 页面内运行，并尝试重新打开个人课表页。</p>
+          </div>
+        </details>
+        <details>
+          <summary>隐私与只读说明</summary>
+          <div class="content">
+            <p>工具只使用 GET 请求读取 <span class="code-inline">findSchoolTimetab2</span>，不会写入或提交数据；课程数据只显示在当前浏览器内。</p>
+            <p>如果在 studentCode 字段填写了固定值，生成的浏览器书签会包含该值，请不要把该文件或书签分享给其他人。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>个人课表查询工具 · 单文件离线页面</p>
+      <p>接口：同济大学教学管理信息系统 · 只读查询</p>
+    </footer>
+  </main>
+
+  <script type="text/plain" id="bookmarklet-source">(function () {
+  var CFG = __CONFIG__;
+  var HOST_ID = "tj-timetable-tool-overlay";
+  var old = document.getElementById(HOST_ID);
+  if (old) old.remove();
+
+  if (location.hostname !== "1.tongji.edu.cn") {
+    alert("请先登录同济大学教学管理信息系统（https://1.tongji.edu.cn），打开个人课表页面，再点击这个书签。");
+    return;
+  }
+
+  var studentCode = CFG.studentCode || "";
+  if (!studentCode) {
+    try {
+      var entries = performance.getEntriesByType("resource");
+      for (var i = entries.length - 1; i >= 0; i--) {
+        var m = /[?&]studentCode=([^&]+)/.exec(entries[i].name);
+        if (m) {
+          studentCode = decodeURIComponent(m[1]);
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+  if (!studentCode) {
+    studentCode = prompt("没有自动识别到 studentCode。\n请在个人课表页面再试一次，或粘贴加密后的 studentCode：", "");
+  }
+  studentCode = String(studentCode || "").trim();
+  if (!studentCode) {
+    alert("缺少 studentCode，已取消查询。");
+    return;
+  }
+
+  var calendarId = String(CFG.calendarId || "123").trim() || "123";
+  var termLabel = CFG.termLabel || ("calendarId=" + calendarId);
+  var apiUrl = "/api/electionservice/reportManagement/findSchoolTimetab2?calendarId=" +
+    encodeURIComponent(calendarId) + "&studentCode=" + encodeURIComponent(studentCode);
+
+  var prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+
+  var host = document.createElement("div");
+  host.id = HOST_ID;
+  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;";
+  document.documentElement.appendChild(host);
+  var shadow = host.attachShadow({ mode: "open" });
+  var closed = false;
+  var state = { json: null, text: "", list: [], total: 0, term: termLabel };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("keydown", onKey, true);
+    if (host.parentNode) host.parentNode.removeChild(host);
+    document.body.style.overflow = prevOverflow;
+  }
+
+  function onKey(e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  }
+  document.addEventListener("keydown", onKey, true);
+
+  var css = `
+:host { all: initial; }
+* { box-sizing: border-box; }
+.backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .62); display: flex; align-items: center; justify-content: center; padding: 20px; font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif; color: #0f172a; }
+.panel { width: min(1180px, 100%); max-height: 92vh; background: #eef2f7; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 90px rgba(2, 6, 23, .42); }
+header { background: linear-gradient(135deg, #0b5d4b, #0f766e); color: #fff; padding: 18px 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: none; }
+h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .02em; }
+.sub { margin: 5px 0 0; font-size: 13px; color: rgba(255,255,255,.86); }
+.x { appearance: none; border: 0; background: rgba(255,255,255,.16); color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
+.x:hover { background: rgba(255,255,255,.28); }
+.body { padding: 18px 24px 22px; overflow: auto; flex: 1; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pill { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 12px; }
+.search { flex: 1; min-width: 220px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; padding: 9px 12px; font-size: 13px; outline: none; }
+.search:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
+.btn { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: #94a3b8; background: #f8fafc; }
+.btn.primary { background: #0f766e; border-color: #0f766e; color: #fff; }
+.btn.primary:hover { background: #0d625d; }
+.table-wrap { background: #fff; border: 1px solid #d9e2ec; border-radius: 14px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { position: sticky; top: 0; z-index: 1; background: #f1f5f9; color: #475569; font-size: 11.5px; letter-spacing: .04em; text-align: left; padding: 10px 12px; white-space: nowrap; }
+td { border-top: 1px solid #e2e8f0; padding: 11px 12px; vertical-align: top; line-height: 1.55; }
+tbody tr:hover { background: #f8fafc; }
+.course { font-weight: 700; color: #0f172a; }
+.sm { color: #64748b; font-size: 12px; margin-top: 3px; }
+.credit { display: inline-block; min-width: 36px; text-align: center; background: #dcfce7; color: #166534; border-radius: 7px; padding: 3px 7px; font-size: 12px; font-weight: 700; }
+.slot { margin-bottom: 3px; color: #334155; }
+.loading { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 46px 20px; color: #334155; text-align: center; }
+.spinner { width: 30px; height: 30px; border: 3px solid #cbd5e1; border-top-color: #0f766e; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error { background: #fff; border: 1px solid #fecaca; border-radius: 14px; padding: 22px; color: #7f1d1d; }
+.error h2 { margin: 0 0 8px; font-size: 17px; }
+.error p { margin: 6px 0; font-size: 13px; line-height: 1.6; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; color: #64748b; font-size: 12px; }
+@media (max-width: 720px) {
+  .backdrop { padding: 0; align-items: stretch; }
+  .panel { max-height: 100vh; border-radius: 0; }
+  header { padding: 16px; }
+  .body { padding: 14px; }
+  table { min-width: 760px; }
+}
+`;
+
+  function shell(inner) {
+    shadow.innerHTML = `<style>${css}</style><div class="backdrop"><section class="panel" role="dialog" aria-modal="true" aria-label="个人课表"><header><div><h1>个人课表</h1><p class="sub">${esc(state.term)}</p></div><button type="button" class="x" data-close="1" aria-label="关闭">×</button></header>${inner}</section></div>`;
+  }
+
+  function showLoading() {
+    shell(`<div class="body"><div class="loading"><span class="spinner"></span><div>正在读取个人课表…</div><div class="sm">只读查询，不会修改教务数据</div></div></div>`);
+  }
+
+  function showError(message) {
+    shell(`<div class="body"><div class="error"><h2>没有取到课表</h2><p>${esc(message)}</p><p class="sm">请确认：已登录同济大学教学管理信息系统；当前打开了个人课表页面；这个书签是在 https://1.tongji.edu.cn 页面里运行的。</p></div><div class="toolbar" style="margin-top:14px"><button type="button" class="btn" data-action="refresh">重试</button><button type="button" class="btn" data-close="1">关闭</button></div></div>`);
+  }
+
+  function showData() {
+    var list = state.list;
+    var rows = list.map(function (c) {
+      var time = String(c.time || "未安排").replace(/\uFF0C/g, ",");
+      var slots = time.split(/,\s*(?=星期)/).map(function (part) {
+        return '<div class="slot">' + esc(part) + "</div>";
+      }).join("");
+      var meta = [];
+      if (c.courseCode) meta.push(c.courseCode);
+      if (c.className) meta.push(c.className);
+      var haystack = [c.courseName, c.teacherName, c.courseCode, c.className, c.time].join(" ").toLowerCase();
+      return '<tr data-search="' + esc(haystack) + '"><td><div class="course">' + esc(c.courseName || "未命名课程") + '</div><div class="sm">' + esc(meta.join(" · ")) + '</div></td><td><span class="credit">' + esc(c.credits != null ? c.credits : "-") + '</span></td><td>' + esc(c.teacherName || "—") + '</td><td>' + slots + '</td></tr>';
+    }).join("");
+    var now = new Date().toLocaleString("zh-CN", { hour12: false });
+    var inner = '<div class="body">' +
+      '<div class="meta"><span class="pill">' + list.length + " 门课程</span><span class=\"pill\">" + esc(state.total) + " 学分</span><span class=\"pill\">只读查询</span></div>" +
+      '<div class="toolbar">' +
+        '<input id="search" class="search" type="search" placeholder="搜索课程、教师、时间或地点…" autocomplete="off">' +
+        '<button type="button" class="btn" data-action="refresh">刷新</button>' +
+        '<button type="button" class="btn" data-action="copy">复制文本</button>' +
+        '<button type="button" class="btn primary" data-action="csv">下载 CSV</button>' +
+        '<button type="button" class="btn" data-action="json">下载 JSON</button>' +
+      '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>课程</th><th>学分</th><th>教师</th><th>时间与地点</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="foot"><span>数据来源：findSchoolTimetab2 · ' + esc(state.term) + '</span><span>查询时间：' + esc(now) + '</span></div>' +
+    '</div>';
+    shell(inner);
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      done();
+    } catch (e) {
+      alert(text);
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copyText(btn) {
+    var lines = [termLabel + " 个人课表", state.list.length + " 门 / " + state.total + " 学分", ""];
+    state.list.forEach(function (c, i) {
+      lines.push((i + 1) + ". " + (c.courseName || "") + "（" + (c.credits != null ? c.credits : "") + " 学分） " + (c.teacherName || ""));
+      lines.push("   " + (c.time || ""));
+    });
+    var text = lines.join("\n");
+    function done() {
+      if (!btn) return;
+      var oldText = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(function () { if (btn.isConnected) btn.textContent = oldText; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function download(name, content, type) {
+    var blob = new Blob([content], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function safeName(s) {
+    return String(s).replace(/[\\/:*?"<>|]/g, "_").slice(0, 80);
+  }
+
+  function downloadCSV() {
+    var rows = [["课程代码", "课程名称", "学分", "任课教师", "上课时间与地点", "教学班"]];
+    state.list.forEach(function (c) {
+      rows.push([c.courseCode || "", c.courseName || "", c.credits != null ? c.credits : "", c.teacherName || "", c.time || "", c.className || ""]);
+    });
+    var csv = "\uFEFF" + rows.map(function (row) {
+      return row.map(function (cell) {
+        return '"' + String(cell == null ? "" : cell).replace(/"/g, '""') + '"';
+      }).join(",");
+    }).join("\r\n");
+    download(safeName(termLabel + "_个人课表") + ".csv", csv, "text/csv;charset=utf-8");
+  }
+
+  function downloadJSON() {
+    var content = state.json ? JSON.stringify(state.json, null, 2) : state.text;
+    download(safeName(termLabel + "_个人课表") + ".json", content, "application/json;charset=utf-8");
+  }
+
+  function load() {
+    showLoading();
+    fetch(apiUrl, { method: "GET", credentials: "include", cache: "no-store" })
+      .then(function (r) { return r.text(); })
+      .then(function (text) {
+        state.text = text;
+        var j;
+        try {
+          j = JSON.parse(text);
+        } catch (e) {
+          throw new Error("接口没有返回有效的 JSON，可能需要重新登录或接口地址有变化。");
+        }
+        state.json = j;
+        if (!j || j.code !== 200) {
+          throw new Error((j && j.msg) || ("查询失败（code " + (j && j.code) + "）"));
+        }
+        var d = j.data;
+        var list = Array.isArray(d) ? d : (d && Array.isArray(d.list) ? d.list : []);
+        if (!list.length) {
+          throw new Error((j.msg || "没有查到课程") + "（该学期可能尚未开放课表）");
+        }
+        state.list = list;
+        if (d && !Array.isArray(d) && d.totalCredits != null) {
+          state.total = d.totalCredits;
+        } else {
+          state.total = list.reduce(function (sum, c) { return sum + (parseFloat(c.credits) || 0); }, 0);
+        }
+        showData();
+      })
+      .catch(function (err) {
+        showError(String(err && err.message || err));
+      });
+  }
+
+  shadow.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains("backdrop")) {
+      close();
+      return;
+    }
+    var el = t && t.closest ? t.closest("[data-close],[data-action]") : null;
+    if (!el) return;
+    if (el.hasAttribute("data-close")) {
+      close();
+      return;
+    }
+    var action = el.getAttribute("data-action");
+    if (action === "refresh") load();
+    else if (action === "copy") copyText(el);
+    else if (action === "csv") downloadCSV();
+    else if (action === "json") downloadJSON();
+  });
+
+  shadow.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || t.id !== "search") return;
+    var q = String(t.value || "").trim().toLowerCase();
+    var trs = shadow.querySelectorAll("tbody tr");
+    for (var k = 0; k < trs.length; k++) {
+      var hay = trs[k].getAttribute("data-search") || "";
+      trs[k].style.display = !q || hay.indexOf(q) >= 0 ? "" : "none";
+    }
+  });
+
+  load();
+})();</script>
+
+  <script>
+    (function () {
+      "use strict";
+      var rawSource = document.getElementById("bookmarklet-source").textContent.trim();
+      var calendarInput = document.getElementById("calendarId");
+      var termInput = document.getElementById("termLabel");
+      var codeInput = document.getElementById("studentCode");
+      var bookmarklet = document.getElementById("bookmarklet");
+      var configStatus = document.getElementById("configStatus");
+      var apiSnippet = document.getElementById("apiSnippet");
+      var copyStatus = document.getElementById("copyStatus");
+
+      function termName(id) {
+        if (id === "122") return "2026-2027学年第1学期";
+        if (id === "123") return "2026-2027学年第2学期";
+        return "calendarId=" + (id || "123");
+      }
+
+      function currentConfig() {
+        var cid = (calendarInput.value || "").trim() || "123";
+        var label = (termInput.value || "").trim() || termName(cid);
+        var code = (codeInput.value || "").trim();
+        return {
+          calendarId: cid,
+          termLabel: label,
+          studentCode: code
+        };
+      }
+
+      function generatedSource() {
+        var cfg = currentConfig();
+        return rawSource.replace("__CONFIG__", function () {
+          return JSON.stringify(cfg);
+        });
+      }
+
+      function update() {
+        var cfg = currentConfig();
+        var src = generatedSource();
+        var href = "javascript:" + encodeURIComponent(src);
+        bookmarklet.setAttribute("href", href);
+        configStatus.textContent = "当前：calendarId=" + cfg.calendarId + " · " + cfg.termLabel + " · " + (cfg.studentCode ? "固定 studentCode" : "自动识别 studentCode");
+        apiSnippet.textContent = "const calendarId = " + JSON.stringify(cfg.calendarId) + ";\n" +
+          "const studentCode = " + (cfg.studentCode ? JSON.stringify(cfg.studentCode) : "'<自动识别>'") + ";\n\n" +
+          "const res = await fetch(\n" +
+          "  '/api/electionservice/reportManagement/findSchoolTimetab2?calendarId=' +\n" +
+          "    encodeURIComponent(calendarId) + '&studentCode=' + encodeURIComponent(studentCode),\n" +
+          "  { credentials: 'include' }\n" +
+          ");\n" +
+          "const json = await res.json();\n" +
+          "console.log(json.data && json.data.list);";
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function copy(text, message) {
+        function done() {
+          copyStatus.textContent = message;
+          setTimeout(function () {
+            if (copyStatus.textContent === message) copyStatus.textContent = "";
+          }, 2200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      }
+
+      calendarInput.addEventListener("input", update);
+      termInput.addEventListener("input", update);
+      codeInput.addEventListener("input", update);
+
+      document.getElementById("copyBookmarklet").addEventListener("click", function () {
+        copy(bookmarklet.getAttribute("href") || "", "已复制书签链接");
+      });
+      document.getElementById("copyApi").addEventListener("click", function () {
+        copy(apiSnippet.textContent, "已复制 API 代码");
+      });
+
+      bookmarklet.addEventListener("click", function (e) {
+        if (location.hostname !== "1.tongji.edu.cn") {
+          e.preventDefault();
+          copyStatus.textContent = "请先把书签拖到书签栏，然后在教务系统页面点击它。";
+        }
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
