@@ -2,6 +2,74 @@
 // 读取 window.__TJU_TIMETABLE_CFG__ 配置；由短书签或油猴脚本设置。
 (function () {
   var CFG = window.__TJU_TIMETABLE_CFG__ || {};
+  var SEMESTERS = [
+    { id: "125", name: "2027-2028第2学期" },
+    { id: "124", name: "2027-2028第1学期" },
+    { id: "123", name: "2026-2027第2学期" },
+    { id: "122", name: "2026-2027第1学期" },
+    { id: "121", name: "2025-2026第2学期" },
+    { id: "120", name: "2025-2026第1学期" },
+    { id: "119", name: "2024-2025第2学期" },
+    { id: "118", name: "2024-2025第1学期" },
+    { id: "117", name: "2023-2024第2学期" },
+    { id: "116", name: "2023-2024第1学期" },
+    { id: "115", name: "2022-2023第2学期" },
+    { id: "114", name: "2022-2023第1学期" },
+    { id: "113", name: "2021-2022第2学期" },
+    { id: "112", name: "2021-2022第1学期" },
+    { id: "111", name: "2020-2021第2学期" },
+    { id: "110", name: "2020-2021第1学期" },
+    { id: "109", name: "2019-2020第2学期" },
+    { id: "108", name: "2019-2020第1学期" },
+    { id: "107", name: "2018-2019第2学期" },
+    { id: "106", name: "2018-2019第1学期" },
+    { id: "105", name: "2017-2018第2学期" },
+    { id: "104", name: "2017-2018第1学期" },
+    { id: "103", name: "2016-2017第2学期" },
+    { id: "102", name: "2016-2017第1学期" },
+    { id: "101", name: "2015-2016第2学期" },
+    { id: "100", name: "2015-2016第1学期" },
+    { id: "54", name: "2014-2015第2学期" },
+    { id: "53", name: "2014-2015第1学期" },
+    { id: "52", name: "2013-2014第2学期" },
+    { id: "51", name: "2013-2014第1学期" },
+    { id: "50", name: "2012-2013第2学期" },
+    { id: "49", name: "2012-2013第1学期" },
+    { id: "21", name: "2011-2012第2学期" },
+    { id: "3", name: "2011-2012第1学期" },
+    { id: "2", name: "2010-2011第2学期" },
+    { id: "1", name: "2010-2011第1学期" },
+    { id: "23", name: "2009-2010第2学期" },
+    { id: "22", name: "2009-2010第1学期" },
+    { id: "25", name: "2008-2009第2学期" },
+    { id: "24", name: "2008-2009第1学期" },
+    { id: "48", name: "2007-2008第2学期" },
+    { id: "47", name: "2007-2008第1学期" },
+    { id: "46", name: "2006-2007第2学期" },
+    { id: "45", name: "2006-2007第1学期" },
+    { id: "44", name: "2005-2006第2学期" },
+    { id: "43", name: "2005-2006第1学期" },
+    { id: "41", name: "2004-2005第2学期" },
+    { id: "42", name: "2004-2005第1学期" },
+    { id: "61", name: "2003-2004第2学期" },
+    { id: "60", name: "2003-2004第1学期" },
+    { id: "77", name: "2002-2003第2学期" },
+    { id: "76", name: "2002-2003第1学期" },
+    { id: "75", name: "2001-2002第2学期" },
+    { id: "74", name: "2001-2002第1学期" },
+    { id: "73", name: "2000-2001第2学期" },
+    { id: "72", name: "2000-2001第1学期" },
+    { id: "71", name: "1999-2000第2学期" },
+    { id: "70", name: "1999-2000第1学期" },
+    { id: "69", name: "1998-1999第2学期" },
+    { id: "68", name: "1998-1999第1学期" },
+    { id: "67", name: "1997-1998第2学期" },
+    { id: "66", name: "1997-1998第1学期" },
+    { id: "65", name: "1996-1997第2学期" },
+    { id: "64", name: "1996-1997第1学期" },
+    { id: "63", name: "1995-1996第2学期" },
+    { id: "62", name: "1995-1996第1学期" }
+  ];
   var HOST_ID = "tj-timetable-tool-overlay";
   var old = document.getElementById(HOST_ID);
   if (old) old.remove();
@@ -35,8 +103,16 @@
 
   var calendarId = String(CFG.calendarId || "123").trim() || "123";
   var termLabel = CFG.termLabel || ("calendarId=" + calendarId);
-  var apiUrl = "/api/electionservice/reportManagement/findSchoolTimetab2?calendarId=" +
-    encodeURIComponent(calendarId) + "&studentCode=" + encodeURIComponent(studentCode);
+  for (var si = 0; si < SEMESTERS.length; si++) {
+    if (SEMESTERS[si].id === calendarId) {
+      termLabel = SEMESTERS[si].name;
+      break;
+    }
+  }
+  function apiUrlFor() {
+    return "/api/electionservice/reportManagement/findSchoolTimetab2?calendarId=" +
+      encodeURIComponent(calendarId) + "&studentCode=" + encodeURIComponent(studentCode);
+  }
 
   var prevOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
@@ -48,6 +124,7 @@
   var shadow = host.attachShadow({ mode: "open" });
   var closed = false;
   var state = { json: null, text: "", list: [], total: 0, term: termLabel, view: "grid", week: 1, maxWeek: 16, maxPeriod: 13, parsed: [] };
+  var loadSeq = 0;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -80,6 +157,9 @@
 header { background: linear-gradient(135deg, #0b5d4b, #0f766e); color: #fff; padding: 18px 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: none; }
 h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .02em; }
 .sub { margin: 5px 0 0; font-size: 13px; color: rgba(255,255,255,.86); }
+.term-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.86); }
+.term-select { max-width: 260px; border: 1px solid rgba(255,255,255,.28); border-radius: 7px; background: rgba(255,255,255,.14); color: #fff; padding: 2px 6px; font: inherit; font-size: 12px; }
+.term-select option { color: #0f172a; background: #fff; }
 .x { appearance: none; border: 0; background: rgba(255,255,255,.16); color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
 .x:hover { background: rgba(255,255,255,.28); }
 .body { padding: 18px 24px 22px; overflow: auto; flex: 1; }
@@ -141,8 +221,22 @@ tbody tr:hover { background: #f8fafc; }
 }
 `;
 
+  function termSelectHtml() {
+    var options = "";
+    var found = false;
+    for (var i = 0; i < SEMESTERS.length; i++) {
+      var s = SEMESTERS[i];
+      if (s.id === calendarId) found = true;
+      options += '<option value="' + esc(s.id) + '"' + (s.id === calendarId ? " selected" : "") + ">" + esc(s.name) + "</option>";
+    }
+    if (!found) {
+      options = '<option value="' + esc(calendarId) + '" selected>' + esc(termLabel) + "</option>" + options;
+    }
+    return options;
+  }
+
   function shell(inner) {
-    shadow.innerHTML = `<style>${css}</style><div class="backdrop"><section class="panel" role="dialog" aria-modal="true" aria-label="个人课表"><header><div><h1>个人课表</h1><p class="sub">${esc(state.term)}</p></div><button type="button" class="x" data-close="1" aria-label="关闭">×</button></header>${inner}</section></div>`;
+    shadow.innerHTML = `<style>${css}</style><div class="backdrop"><section class="panel" role="dialog" aria-modal="true" aria-label="个人课表"><header><div><h1>个人课表</h1><p class="sub"><label class="term-pick">学期 <select class="term-select" id="termSelect" aria-label="选择学期">${termSelectHtml()}</select></label></p></div><button type="button" class="x" data-close="1" aria-label="关闭">×</button></header>${inner}</section></div>`;
   }
 
   function showLoading() {
@@ -385,10 +479,12 @@ tbody tr:hover { background: #f8fafc; }
 
   function load() {
     showLoading();
+    var seq = ++loadSeq;
     var httpStatus = 0;
-    fetch(apiUrl, { method: "GET", credentials: "include", cache: "no-store" })
+    fetch(apiUrlFor(), { method: "GET", credentials: "include", cache: "no-store" })
       .then(function (r) { httpStatus = r.status; return r.text(); })
       .then(function (text) {
+        if (seq !== loadSeq) return;
         state.text = text;
         var j;
         try {
@@ -434,6 +530,7 @@ tbody tr:hover { background: #f8fafc; }
         showData();
       })
       .catch(function (err) {
+        if (seq !== loadSeq) return;
         showError(String(err && err.message || err));
       });
   }
@@ -472,11 +569,23 @@ tbody tr:hover { background: #f8fafc; }
 
   shadow.addEventListener("change", function (e) {
     var t = e.target;
-    if (!t || t.id !== "weekSelect") return;
-    var w = parseInt(t.value, 10);
-    if (w > 0) {
-      state.week = Math.min(w, state.maxWeek);
-      showData();
+    if (!t) return;
+    if (t.id === "weekSelect") {
+      var w = parseInt(t.value, 10);
+      if (w > 0) {
+        state.week = Math.min(w, state.maxWeek);
+        showData();
+      }
+      return;
+    }
+    if (t.id === "termSelect") {
+      if (t.value === calendarId) return;
+      var opt = t.options[t.selectedIndex];
+      calendarId = t.value;
+      termLabel = opt ? opt.textContent : calendarId;
+      state.term = termLabel;
+      state.week = 1;
+      load();
     }
   });
 
