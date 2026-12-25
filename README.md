@@ -1,40 +1,41 @@
 # 同济大学个人课表查询工具
 
-一个通过浏览器书签运行的只读个人课表查询工具。工具页负责生成书签和显示课表；真实查询在已登录的同济大学教学管理信息系统页面内发出。
+[在线使用](https://xlsabc.github.io/tju-timetable-tool/) · [GitHub 仓库](https://github.com/XLSabc/tju-timetable-tool)
+
+一个通过浏览器书签 / 用户脚本运行的只读个人课表查询工具。工具页负责生成书签或提供入口；查询在已登录的同济大学教学管理信息系统页面内发出。
 
 > 非官方工具，与同济大学无关。请仅用于查询自己的课表。
 
+## 三种使用方式
+
+1. **兼容版书签（默认，推荐）**：书签只包含一个短加载器，运行时脚本从 GitHub Pages 加载。适合对书签 URL 长度有限制的浏览器。打开在线工具页，把“🔖 个人课表查询”拖到书签栏；登录教务系统并进入“个人课表”页面后点击书签。
+2. **完整版书签**：在工具页把“书签类型”切换到“完整版”，生成把全部代码写入书签的版本。不依赖外部脚本加载，但书签 URL 很长。适合兼容版加载失败、但仍允许长 JavaScript 书签的浏览器。
+3. **用户脚本（油猴脚本）**：如果浏览器完全不支持 `javascript:` 书签，安装 Tampermonkey 或 Violentmonkey，然后打开 [`tju-timetable-tool.user.js`](https://xlsabc.github.io/tju-timetable-tool/tju-timetable-tool.user.js) 安装。之后在 `1.tongji.edu.cn` 页面右下角会出现“个人课表”按钮。
+
+> 部分手机浏览器既不支持 JavaScript 书签，也不支持扩展 / 用户脚本；这类浏览器需要先更换为支持其中一种方式的浏览器。
+
 ## 功能
 
-- 默认查询 `calendarId=123`（2026-2027 学年第 2 学期），也可以手动填写其他学期 ID
-- `studentCode` 留空时，会自动从当前教务页面已发出的资源请求中识别加密的 studentCode
-- 查询结果面板支持搜索、复制文本、下载 CSV / JSON
-- 只读 GET 查询，不包含选课、退课、保存、提交等操作
+- 默认查询 `calendarId=123`（2026-2027 学年第 2 学期），可改为其他学期
+- `studentCode` 留空时，自动从当前教务页面已经发出的请求里识别加密的 studentCode；识别不到时会弹框要求粘贴
+- 结果面板支持搜索、复制文本、下载 CSV / JSON
+- 只读 GET 查询，不会选课、退课、保存或提交
 
-## 使用方法
+## 文件
 
-1. 打开仓库根目录的 `index.html`（部署到 GitHub Pages 后可直接访问站点地址）
-2. 把页面上的“🔖 个人课表查询”按钮拖到浏览器书签栏
-3. 登录 https://1.tongji.edu.cn，打开“个人课表”页面
-4. 点击书签栏里的“个人课表查询”
-5. 如果要修改学期或固定 studentCode，改完配置后重新生成并拖一次书签
-
-如果书签栏没有显示，在 Edge / Chrome 中按 `Ctrl + Shift + B`。
+- `index.html`：工具页（书签生成器、浏览器兼容说明、API 代码）
+- `timetable_bookmarklet.js`：书签运行时脚本，读取页面上的 `window.__TJU_TIMETABLE_CFG__` 配置
+- `tju-timetable-tool.user.js`：用户脚本版入口，添加“个人课表”按钮并加载运行时脚本
 
 ## 技术说明
 
 - 查询接口：`GET /api/electionservice/reportManagement/findSchoolTimetab2?calendarId=...&studentCode=...`
-- 接口依赖教务系统登录 Cookie 和同源策略，本地或第三方网页无法直接跨域访问，所以通过书签在 `1.tongji.edu.cn` 页面内执行只读请求。
-- 当前默认使用可用的 `findSchoolTimetab2` 接口；学校系统更新后可能失效。
-
-## 文件
-
-- `index.html`：工具页，包含书签生成器、使用说明和 API 代码
-- `timetable_bookmarklet.js`：书签脚本源码模板，`__CONFIG__` 占位符在生成书签时由工具页替换
+- 接口依赖教务系统登录 Cookie 和同源策略，所以工具必须在 `1.tongji.edu.cn` 页面内执行查询。
+- 兼容版书签会从 `https://xlsabc.github.io/tju-timetable-tool/timetable_bookmarklet.js` 加载运行时；如果这个脚本加载失败，可以改用完整版书签。
 
 ## 隐私
 
-本仓库不包含任何个人课表、学号、studentCode 或浏览器数据。如果在工具页填写了固定 studentCode，生成的浏览器书签会包含该值，请勿分享该文件或书签。
+本仓库不包含任何个人课表、学号、studentCode 或浏览器数据。如果你在工具页填写了固定 studentCode，生成的浏览器书签会包含该值，请不要分享该文件或书签。
 
 ## 免责声明
 
