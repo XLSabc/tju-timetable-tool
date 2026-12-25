@@ -43,7 +43,7 @@
     .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: 24px; align-items: start; }
     .field { display: block; margin-top: 14px; }
     .field > span { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
-    .field input {
+    .field input, .field select {
       width: 100%;
       height: 42px;
       border: 1px solid #cbd5e1;
@@ -55,7 +55,8 @@
       font-size: 14px;
       outline: none;
     }
-    .field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+    .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+    .field select { cursor: pointer; }
     .row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
     .hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
@@ -138,11 +139,11 @@
     <header class="hero">
       <div class="eyebrow">TONGJI · TIMETABLE TOOL</div>
       <h1>个人课表查询工具</h1>
-      <p>生成一个只读查询书签，在已登录的同济大学教务系统内查询个人课表。</p>
+      <p>生成只读查询书签，或安装用户脚本，在已登录的同济大学教务系统内查询个人课表。</p>
       <div class="badges">
         <span class="badge green">默认：2026-2027 学年第 2 学期</span>
         <span class="badge">只读 GET</span>
-        <span class="badge">本地文件 · 不上传数据</span>
+        <span class="badge">数据不上传第三方</span>
       </div>
     </header>
 
@@ -169,6 +170,14 @@
             <input id="studentCode" type="text" autocomplete="off" placeholder="留空 = 从当前教务页面自动识别">
           </label>
           <p class="hint">123 对应 2026-2027 学年第 2 学期，122 对应当前第 1 学期；其他学期可以手动填 calendarId。显示名称留空时会自动命名。</p>
+          <label class="field">
+            <span>书签类型</span>
+            <select id="bookmarkMode">
+              <option value="short">兼容版（短书签，推荐）</option>
+              <option value="full">完整版（长书签，离线备用）</option>
+            </select>
+          </label>
+          <p id="modeHint" class="hint"></p>
           <div class="actions">
             <button id="copyBookmarklet" class="btn primary" type="button">复制书签链接</button>
             <button id="copyApi" class="btn" type="button">复制 API 代码</button>
@@ -195,7 +204,7 @@
     <section class="card">
       <h2>2. 使用方法</h2>
       <ol class="steps">
-        <li>用 Edge / Chrome 打开 <span class="code-inline">https://1.tongji.edu.cn</span>，登录后进入“个人课表”页面。</li>
+        <li>用浏览器打开 <span class="code-inline">https://1.tongji.edu.cn</span>，登录后进入“个人课表”页面。</li>
         <li>如果书签栏没有显示，按 <span class="code-inline">Ctrl + Shift + B</span> 打开书签栏；把上面的“🔖 个人课表查询”按钮拖到书签栏。</li>
         <li>在教务系统页面点击这个书签。稍等片刻，会显示当前配置学期的课表；可以搜索，也可以复制文本或下载 CSV / JSON。</li>
         <li>如果要换学期：在这个页面修改 calendarId（或 studentCode），再把新生成的书签重新拖一次。</li>
@@ -203,10 +212,20 @@
     </section>
 
     <section class="card">
-      <h2>3. 说明与排查</h2>
+      <h2>3. 浏览器兼容方案</h2>
+      <ol class="steps">
+        <li><b>兼容版书签（默认）</b>：书签里只放一个很短的加载器，完整运行时从 GitHub Pages 加载；适合对书签 URL 长度有限制、或完整书签无法保存的浏览器。</li>
+        <li><b>完整版书签</b>：把全部代码嵌入书签，不依赖 GitHub Pages 上的脚本加载；书签 URL 很长，作为备选。</li>
+        <li><b>用户脚本（油猴脚本）</b>：如果浏览器完全不允许 <code class="inline">javascript:</code> 书签，请安装 Tampermonkey / Violentmonkey，然后安装 <a href="https://xlsabc.github.io/tju-timetable-tool/tju-timetable-tool.user.js">tju-timetable-tool.user.js</a>。之后打开教务页面，右下角会出现“个人课表”按钮。</li>
+      </ol>
+      <p class="hint">部分手机浏览器既不支持书签脚本也不支持扩展/用户脚本；这种情况下需要先更换支持它们的浏览器。兼容版书签需要能访问 GitHub Pages。</p>
+    </section>
+
+    <section class="card">
+      <h2>4. 说明与排查</h2>
       <div class="details-grid">
         <details open>
-          <summary>为什么做成书签，而不是普通网页直接查？</summary>
+          <summary>为什么不直接在普通网页里查？</summary>
           <div class="content">
             <p>教务接口依赖 <code class="inline">1.tongji.edu.cn</code> 的登录 Cookie，而且浏览器有同源限制。本地 HTML 直接请求会被跨域拦截，所以由书签在教务系统页面内部发起只读请求。</p>
           </div>
@@ -237,13 +256,15 @@
     </section>
 
     <footer class="footer">
-      <p>个人课表查询工具 · 单文件离线页面</p>
+      <p>个人课表查询工具 · 只读书签 / 用户脚本</p>
       <p>接口：同济大学教学管理信息系统 · 只读查询</p>
     </footer>
   </main>
 
-  <script type="text/plain" id="bookmarklet-source">(function () {
-  var CFG = __CONFIG__;
+  <script type="text/plain" id="bookmarklet-source">// 个人课表查询书签运行时脚本
+// 读取 window.__TJU_TIMETABLE_CFG__ 配置；由短书签或油猴脚本设置。
+(function () {
+  var CFG = window.__TJU_TIMETABLE_CFG__ || {};
   var HOST_ID = "tj-timetable-tool-overlay";
   var old = document.getElementById(HOST_ID);
   if (old) old.remove();
@@ -473,8 +494,9 @@ tbody tr:hover { background: #f8fafc; }
 
   function load() {
     showLoading();
+    var httpStatus = 0;
     fetch(apiUrl, { method: "GET", credentials: "include", cache: "no-store" })
-      .then(function (r) { return r.text(); })
+      .then(function (r) { httpStatus = r.status; return r.text(); })
       .then(function (text) {
         state.text = text;
         var j;
@@ -485,7 +507,10 @@ tbody tr:hover { background: #f8fafc; }
         }
         state.json = j;
         if (!j || j.code !== 200) {
-          throw new Error((j && j.msg) || ("查询失败（code " + (j && j.code) + "）"));
+          if (httpStatus === 401 || httpStatus === 403) {
+            throw new Error("登录状态已失效，请重新登录教务系统后再试。");
+          }
+          throw new Error((j && (j.msg || j.message)) || ("查询失败（code " + (j && j.code) + "）"));
         }
         var d = j.data;
         var list = Array.isArray(d) ? d : (d && Array.isArray(d.list) ? d.list : []);
@@ -545,10 +570,13 @@ tbody tr:hover { background: #f8fafc; }
       var calendarInput = document.getElementById("calendarId");
       var termInput = document.getElementById("termLabel");
       var codeInput = document.getElementById("studentCode");
+      var bookmarkMode = document.getElementById("bookmarkMode");
       var bookmarklet = document.getElementById("bookmarklet");
       var configStatus = document.getElementById("configStatus");
+      var modeHint = document.getElementById("modeHint");
       var apiSnippet = document.getElementById("apiSnippet");
       var copyStatus = document.getElementById("copyStatus");
+      var RUNTIME_URL = "https://xlsabc.github.io/tju-timetable-tool/timetable_bookmarklet.js";
 
       function termName(id) {
         if (id === "122") return "2026-2027学年第1学期";
@@ -567,11 +595,18 @@ tbody tr:hover { background: #f8fafc; }
         };
       }
 
-      function generatedSource() {
+      function shortSource() {
         var cfg = currentConfig();
-        return rawSource.replace("__CONFIG__", function () {
-          return JSON.stringify(cfg);
-        });
+        return "(function(){if(location.hostname!=='1.tongji.edu.cn'){alert('请先登录同济大学教学管理信息系统（https://1.tongji.edu.cn），打开个人课表页面，再点击这个书签。');return}window.__TJU_TIMETABLE_CFG__=" + JSON.stringify(cfg) + ";var s=document.createElement('script');s.onload=function(){s.remove()};s.onerror=function(){s.remove();alert('加载课表脚本失败，请检查网络或稍后重试。')};s.src=" + JSON.stringify(RUNTIME_URL) + "+'?v='+Date.now();document.documentElement.appendChild(s)})()";
+      }
+
+      function fullSource() {
+        var cfg = currentConfig();
+        return "(function(){window.__TJU_TIMETABLE_CFG__=" + JSON.stringify(cfg) + ";\n" + rawSource + "\n})()";
+      }
+
+      function generatedSource() {
+        return bookmarkMode.value === "full" ? fullSource() : shortSource();
       }
 
       function update() {
@@ -579,7 +614,11 @@ tbody tr:hover { background: #f8fafc; }
         var src = generatedSource();
         var href = "javascript:" + encodeURIComponent(src);
         bookmarklet.setAttribute("href", href);
-        configStatus.textContent = "当前：calendarId=" + cfg.calendarId + " · " + cfg.termLabel + " · " + (cfg.studentCode ? "固定 studentCode" : "自动识别 studentCode");
+        var mode = bookmarkMode.value === "full" ? "完整版" : "兼容版";
+        configStatus.textContent = "当前：" + mode + " · calendarId=" + cfg.calendarId + " · " + cfg.termLabel + " · " + (cfg.studentCode ? "固定 studentCode" : "自动识别 studentCode");
+        modeHint.textContent = bookmarkMode.value === "full"
+          ? "完整版把全部代码写入书签，不依赖 GitHub Pages 上的脚本加载，但书签 URL 很长。"
+          : "兼容版只写入一个短加载器，运行时脚本从 GitHub Pages 读取；适合对长书签有限制的浏览器。";
         apiSnippet.textContent = "const calendarId = " + JSON.stringify(cfg.calendarId) + ";\n" +
           "const studentCode = " + (cfg.studentCode ? JSON.stringify(cfg.studentCode) : "'<自动识别>'") + ";\n\n" +
           "const res = await fetch(\n" +
@@ -624,6 +663,7 @@ tbody tr:hover { background: #f8fafc; }
       calendarInput.addEventListener("input", update);
       termInput.addEventListener("input", update);
       codeInput.addEventListener("input", update);
+      bookmarkMode.addEventListener("change", update);
 
       document.getElementById("copyBookmarklet").addEventListener("click", function () {
         copy(bookmarklet.getAttribute("href") || "", "已复制书签链接");
