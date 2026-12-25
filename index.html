@@ -141,7 +141,7 @@
       <h1>个人课表查询工具</h1>
       <p>生成只读查询书签，或安装用户脚本，在已登录的同济大学教务系统内查询个人课表。</p>
       <div class="badges">
-        <span class="badge green">默认：2026-2027 学年第 2 学期</span>
+        <span class="badge green">默认：2026-2027第2学期</span>
         <span class="badge">只读 GET</span>
         <span class="badge">数据不上传第三方</span>
       </div>
@@ -151,25 +151,18 @@
       <h2>1. 生成书签</h2>
       <div class="grid">
         <div>
-          <div class="row">
-            <label class="field">
-              <span>calendarId（学期 ID）</span>
-              <input id="calendarId" type="text" inputmode="numeric" list="calendarOptions" value="123" placeholder="例如 123">
-            </label>
-            <label class="field">
-              <span>学期显示名称（可选）</span>
-              <input id="termLabel" type="text" placeholder="例如 2026-2027学年第2学期">
-            </label>
-          </div>
-          <datalist id="calendarOptions">
-            <option value="123">2026-2027学年第2学期（本次目标）</option>
-            <option value="122">2026-2027学年第1学期</option>
-          </datalist>
+                    <label class="field">
+            <span>学期名称</span>
+            <select id="semesterName">
+              <option value="123">2026-2027第2学期</option>
+            </select>
+          </label>
+          <p id="termCodeHint" class="hint"></p>
+          <p class="hint">学期列表来自 <a href="https://api.tongji.edu.cn/v1/rt/teaching_info/semester" target="_blank" rel="noopener noreferrer">同济开放平台接口</a>；选择学期名称后自动匹配编码。</p>
           <label class="field">
             <span>studentCode（可选）</span>
             <input id="studentCode" type="text" autocomplete="off" placeholder="留空 = 从当前教务页面自动识别">
           </label>
-          <p class="hint">123 对应 2026-2027 学年第 2 学期，122 对应当前第 1 学期；其他学期可以手动填 calendarId。显示名称留空时会自动命名。</p>
           <label class="field">
             <span>书签类型</span>
             <select id="bookmarkMode">
@@ -207,7 +200,7 @@
         <li>用浏览器打开 <span class="code-inline">https://1.tongji.edu.cn</span>，登录后进入“个人课表”页面。</li>
         <li>如果书签栏没有显示，按 <span class="code-inline">Ctrl + Shift + B</span> 打开书签栏；把上面的“🔖 个人课表查询”按钮拖到书签栏。</li>
         <li>在教务系统页面点击这个书签。稍等片刻，会以“周课表”网格显示当前配置学期的课表，可用“上一周 / 下一周”或周次下拉框切换；也可以切换到“课程列表”搜索，或复制文本、下载 CSV / JSON。</li>
-        <li>如果要换学期：在这个页面修改 calendarId（或 studentCode），再把新生成的书签重新拖一次。</li>
+        <li>如果要换学期：在“学期名称”下拉框选择对应学期（studentCode 可选），再把新生成的书签重新拖一次。</li>
       </ol>
     </section>
 
@@ -235,7 +228,7 @@
           <div class="content">
             <p>接口：<span class="code-inline">/api/electionservice/reportManagement/findSchoolTimetab2</span></p>
             <pre id="apiSnippet"></pre>
-            <p class="hint">studentCode 是教务系统页面请求里携带的加密值。书签会自动从当前页面的资源请求中识别；也可以在左侧手动填入。</p>
+            <p class="hint">calendarId 会根据上面的学期名称自动匹配。studentCode 是教务系统页面请求里携带的加密值，书签会自动从当前页面的资源请求中识别；也可以手动填入。</p>
           </div>
         </details>
         <details>
@@ -761,8 +754,77 @@ tbody tr:hover { background: #f8fafc; }
     (function () {
       "use strict";
       var rawSource = document.getElementById("bookmarklet-source").textContent.trim();
-      var calendarInput = document.getElementById("calendarId");
-      var termInput = document.getElementById("termLabel");
+      // 学期列表由同济开放平台 /v1/rt/teaching_info/semester 生成（截至 2026-12-25）
+      var SEMESTERS = [
+        { id: "125", name: "2027-2028第2学期" },
+        { id: "124", name: "2027-2028第1学期" },
+        { id: "123", name: "2026-2027第2学期" },
+        { id: "122", name: "2026-2027第1学期" },
+        { id: "121", name: "2025-2026第2学期" },
+        { id: "120", name: "2025-2026第1学期" },
+        { id: "119", name: "2024-2025第2学期" },
+        { id: "118", name: "2024-2025第1学期" },
+        { id: "117", name: "2023-2024第2学期" },
+        { id: "116", name: "2023-2024第1学期" },
+        { id: "115", name: "2022-2023第2学期" },
+        { id: "114", name: "2022-2023第1学期" },
+        { id: "113", name: "2021-2022第2学期" },
+        { id: "112", name: "2021-2022第1学期" },
+        { id: "111", name: "2020-2021第2学期" },
+        { id: "110", name: "2020-2021第1学期" },
+        { id: "109", name: "2019-2020第2学期" },
+        { id: "108", name: "2019-2020第1学期" },
+        { id: "107", name: "2018-2019第2学期" },
+        { id: "106", name: "2018-2019第1学期" },
+        { id: "105", name: "2017-2018第2学期" },
+        { id: "104", name: "2017-2018第1学期" },
+        { id: "103", name: "2016-2017第2学期" },
+        { id: "102", name: "2016-2017第1学期" },
+        { id: "101", name: "2015-2016第2学期" },
+        { id: "100", name: "2015-2016第1学期" },
+        { id: "54", name: "2014-2015第2学期" },
+        { id: "53", name: "2014-2015第1学期" },
+        { id: "52", name: "2013-2014第2学期" },
+        { id: "51", name: "2013-2014第1学期" },
+        { id: "50", name: "2012-2013第2学期" },
+        { id: "49", name: "2012-2013第1学期" },
+        { id: "21", name: "2011-2012第2学期" },
+        { id: "3", name: "2011-2012第1学期" },
+        { id: "2", name: "2010-2011第2学期" },
+        { id: "1", name: "2010-2011第1学期" },
+        { id: "23", name: "2009-2010第2学期" },
+        { id: "22", name: "2009-2010第1学期" },
+        { id: "25", name: "2008-2009第2学期" },
+        { id: "24", name: "2008-2009第1学期" },
+        { id: "48", name: "2007-2008第2学期" },
+        { id: "47", name: "2007-2008第1学期" },
+        { id: "46", name: "2006-2007第2学期" },
+        { id: "45", name: "2006-2007第1学期" },
+        { id: "44", name: "2005-2006第2学期" },
+        { id: "43", name: "2005-2006第1学期" },
+        { id: "41", name: "2004-2005第2学期" },
+        { id: "42", name: "2004-2005第1学期" },
+        { id: "61", name: "2003-2004第2学期" },
+        { id: "60", name: "2003-2004第1学期" },
+        { id: "77", name: "2002-2003第2学期" },
+        { id: "76", name: "2002-2003第1学期" },
+        { id: "75", name: "2001-2002第2学期" },
+        { id: "74", name: "2001-2002第1学期" },
+        { id: "73", name: "2000-2001第2学期" },
+        { id: "72", name: "2000-2001第1学期" },
+        { id: "71", name: "1999-2000第2学期" },
+        { id: "70", name: "1999-2000第1学期" },
+        { id: "69", name: "1998-1999第2学期" },
+        { id: "68", name: "1998-1999第1学期" },
+        { id: "67", name: "1997-1998第2学期" },
+        { id: "66", name: "1997-1998第1学期" },
+        { id: "65", name: "1996-1997第2学期" },
+        { id: "64", name: "1996-1997第1学期" },
+        { id: "63", name: "1995-1996第2学期" },
+        { id: "62", name: "1995-1996第1学期" }
+      ];
+      var semesterSelect = document.getElementById("semesterName");
+      var termCodeHint = document.getElementById("termCodeHint");
       var codeInput = document.getElementById("studentCode");
       var bookmarkMode = document.getElementById("bookmarkMode");
       var bookmarklet = document.getElementById("bookmarklet");
@@ -772,15 +834,24 @@ tbody tr:hover { background: #f8fafc; }
       var copyStatus = document.getElementById("copyStatus");
       var RUNTIME_URL = "https://xlsabc.github.io/tju-timetable-tool/timetable_bookmarklet.js";
 
-      function termName(id) {
-        if (id === "122") return "2026-2027学年第1学期";
-        if (id === "123") return "2026-2027学年第2学期";
-        return "calendarId=" + (id || "123");
+      function populateSemesters() {
+        var options = "";
+        for (var i = 0; i < SEMESTERS.length; i++) {
+          options += '<option value="' + SEMESTERS[i].id + '">' + SEMESTERS[i].name + "</option>";
+        }
+        semesterSelect.innerHTML = options;
+        var hasDefault = false;
+        for (var j = 0; j < SEMESTERS.length; j++) {
+          if (SEMESTERS[j].id === "123") { hasDefault = true; break; }
+        }
+        if (hasDefault) semesterSelect.value = "123";
+        else if (SEMESTERS.length) semesterSelect.value = SEMESTERS[0].id;
       }
 
       function currentConfig() {
-        var cid = (calendarInput.value || "").trim() || "123";
-        var label = (termInput.value || "").trim() || termName(cid);
+        var opt = semesterSelect.options[semesterSelect.selectedIndex];
+        var cid = opt ? opt.value : "123";
+        var label = opt ? opt.textContent : "2026-2027第2学期";
         var code = (codeInput.value || "").trim();
         return {
           calendarId: cid,
@@ -809,7 +880,8 @@ tbody tr:hover { background: #f8fafc; }
         var href = "javascript:" + encodeURIComponent(src);
         bookmarklet.setAttribute("href", href);
         var mode = bookmarkMode.value === "full" ? "完整版" : "兼容版";
-        configStatus.textContent = "当前：" + mode + " · calendarId=" + cfg.calendarId + " · " + cfg.termLabel + " · " + (cfg.studentCode ? "固定 studentCode" : "自动识别 studentCode");
+        configStatus.textContent = "当前：" + mode + " · " + cfg.termLabel + " · " + (cfg.studentCode ? "固定 studentCode" : "自动识别 studentCode");
+        termCodeHint.textContent = "已自动匹配 calendarId：" + cfg.calendarId;
         modeHint.textContent = bookmarkMode.value === "full"
           ? "完整版把全部代码写入书签，不依赖 GitHub Pages 上的脚本加载，但书签 URL 很长。"
           : "兼容版只写入一个短加载器，运行时脚本从 GitHub Pages 读取；适合对长书签有限制的浏览器。";
@@ -854,8 +926,7 @@ tbody tr:hover { background: #f8fafc; }
         }
       }
 
-      calendarInput.addEventListener("input", update);
-      termInput.addEventListener("input", update);
+      semesterSelect.addEventListener("change", update);
       codeInput.addEventListener("input", update);
       bookmarkMode.addEventListener("change", update);
 
@@ -873,6 +944,7 @@ tbody tr:hover { background: #f8fafc; }
         }
       });
 
+      populateSemesters();
       update();
     })();
   </script>
